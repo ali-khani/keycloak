@@ -185,12 +185,12 @@ public class TokenManager {
         }
 
         if (!user.isEnabled()) {
-            throw new OAuthErrorException(OAuthErrorException.INVALID_GRANT, "User disabled", "User disabled");
+            throw new OAuthErrorException(OAuthErrorException.INVALID_GRANT, "User disabled", "User disabled").setUserId(user.getId()).setUsername(user.getUsername());
         }
 
         if (oldToken.isIssuedBeforeSessionStart(userSession.getStarted())) {
             logger.debug("Refresh token issued before the user session started");
-            throw new OAuthErrorException(OAuthErrorException.INVALID_GRANT, "Refresh token issued before the user session started");
+            throw new OAuthErrorException(OAuthErrorException.INVALID_GRANT, "Refresh token issued before the user session started").setUserId(user.getId()).setUsername(user.getUsername());
         }
 
 
@@ -204,16 +204,16 @@ public class TokenManager {
         if (!AuthenticationManager.isClientSessionValid(realm, client, userSession, clientSession)) {
             logger.debug("Client session not active");
             userSession.removeAuthenticatedClientSessions(Collections.singletonList(client.getId()));
-            throw new OAuthErrorException(OAuthErrorException.INVALID_GRANT, "Client session not active");
+            throw new OAuthErrorException(OAuthErrorException.INVALID_GRANT, "Client session not active").setUserId(user.getId()).setUsername(user.getUsername());
         }
 
         if (oldToken.isIssuedBeforeSessionStart(clientSession.getStarted())) {
             logger.debug("refresh token issued before the client session started");
-            throw new OAuthErrorException(OAuthErrorException.INVALID_GRANT, "refresh token issued before the client session started");
+            throw new OAuthErrorException(OAuthErrorException.INVALID_GRANT, "refresh token issued before the client session started").setUserId(user.getId()).setUsername(user.getUsername());
         }
 
         if (!client.getClientId().equals(oldToken.getIssuedFor())) {
-            throw new OAuthErrorException(OAuthErrorException.INVALID_GRANT, "Unmatching clients", "Unmatching clients");
+            throw new OAuthErrorException(OAuthErrorException.INVALID_GRANT, "Unmatching clients", "Unmatching clients").setUserId(user.getId()).setUsername(user.getUsername());
         }
 
         try {
@@ -221,7 +221,7 @@ public class TokenManager {
                     .withChecks(NotBeforeCheck.forModel(client), NotBeforeCheck.forModel(session, realm, user))
                     .verify();
         } catch (VerificationException e) {
-            throw new OAuthErrorException(OAuthErrorException.INVALID_GRANT, "Stale token");
+            throw new OAuthErrorException(OAuthErrorException.INVALID_GRANT, "Stale token").setUserId(user.getId()).setUsername(user.getUsername());
         }
 
         // Case when offline token is migrated from previous version
@@ -235,7 +235,7 @@ public class TokenManager {
 
         // Check user didn't revoke granted consent
         if (!verifyConsentStillAvailable(session, user, client, clientSessionCtx.getClientScopesStream())) {
-            throw new OAuthErrorException(OAuthErrorException.INVALID_SCOPE, "Client no longer has requested consent from user");
+            throw new OAuthErrorException(OAuthErrorException.INVALID_SCOPE, "Client no longer has requested consent from user").setUserId(user.getId()).setUsername(user.getUsername());
         }
 
         if (oldToken.getNonce() != null) {
