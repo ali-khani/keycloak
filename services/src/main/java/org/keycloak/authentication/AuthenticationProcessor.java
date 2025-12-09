@@ -78,6 +78,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import org.keycloak.models.utils.SessionExpirationUtils;
 
 import static org.keycloak.models.light.LightweightUserAdapter.isLightweightUser;
 
@@ -1165,6 +1167,16 @@ public class AuthenticationProcessor {
                     lua.setOwningUserSessionId(userSession.getId());
                 }
             } else if (userSession.getUser() == null || !AuthenticationManager.isSessionValid(realm, userSession)) {
+                // SsoSessionIdleTimeout is checked in AuthenticationManager.isSessionValid.
+                // We log the session expiration here, as this is an active check of the session validity.
+                if (userSession.getUser() != null) {
+                    long idle = SessionExpirationUtils.calculateUserSessionIdleTimestamp(userSession.isOffline(),
+                            userSession.isRememberMe(), TimeUnit.SECONDS.toMillis(userSession.getLastSessionRefresh()), realm);
+
+                    if (idle <= Time.currentTimeMillis()) {
+                        logger.debugf("User session '%s' for user '%s' (%s) expired due to idle timeout", userSession.getId(), userSession.getUser().getId(), userSession.getLoginUsername());
+                    }
+                }
                 userSession.restartSession(realm, authSession.getAuthenticatedUser(), username, connection.getRemoteHost(), authSession.getProtocol()
                         , remember, brokerSessionId, brokerUserId);
             } else {
