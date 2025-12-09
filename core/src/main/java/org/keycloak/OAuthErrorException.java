@@ -98,6 +98,8 @@ public class OAuthErrorException extends Exception {
 
     protected String error;
     protected String description;
+    protected String userId;
+    protected String username;
 
     public String getError() {
         return error;
@@ -113,5 +115,23 @@ public class OAuthErrorException extends Exception {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+
+    public OAuthErrorException setUserId(String userId) {
+        this.userId = userId;
+        return this;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public OAuthErrorException setUsername(String username) {
+        this.username = username;
+        return this;
     }
 }

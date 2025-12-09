@@ -14,6 +14,8 @@ import org.keycloak.models.KeycloakTransaction;
 import org.keycloak.models.ModelDuplicateException;
 import org.keycloak.models.ModelException;
 import org.keycloak.models.ModelIllegalStateException;
+import org.keycloak.events.Details;
+import org.keycloak.events.EventType;
 import org.keycloak.models.ModelValidationException;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.utils.KeycloakModelUtils;
@@ -84,6 +86,25 @@ public class KeycloakErrorHandler implements ExceptionMapper<Throwable> {
             logger.error(UNCAUGHT_SERVER_ERROR_TEXT, throwable);
         } else {
             logger.debugv(throwable, ERROR_RESPONSE_TEXT, responseStatus);
+        }
+
+        if (throwable instanceof OAuthErrorException) {
+            OAuthErrorException ex = (OAuthErrorException) throwable;
+            if (ex.getUserId() != null) {
+                session.getProvider(org.keycloak.events.EventStoreProvider.class).onEvent(
+                        new org.keycloak.events.Event()
+                                .setUserId(ex.getUserId())
+                                .setRealmId(session.getContext().getRealm().getId())
+                                .setClientId(session.getContext().getClient().getId())
+                                .setIpAddress(session.getContext().getConnection().getRemoteAddr())
+                                .setError(ex.getError())
+                                .setType(EventType.REFRESH_TOKEN_ERROR)
+                                .setDetails(new java.util.HashMap<String, String>() {{
+                                    put(Details.USERNAME, ex.getUsername());
+                                    put(Details.REASON, ex.getDescription());
+                                }})
+                );
+            }
         }
 
         HttpHeaders headers = session.getContext().getRequestHeaders();
